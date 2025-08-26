@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flappy Bird Clone</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="score">Score: 0</div>
+  <canvas id="canvas" width="420" height="480"></canvas>
+
+
+
+
+
+
+  <script>
+  
+    const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+const GRAVITY = .3;
+const FLAP = -5;
+const PIPE_W = 50;
+const PIPE_GAP = 130;
+const BIRD_SIZE = 20;
+const PIPE_INTERVAL = 1500;
+
+let bird = { x: 60, y: 240, vy: 0 };
+let pipes = [];
+let score = 0;
+let lastTime = Date.now();
+let gameOver = false;
+
+function reset() {
+  bird = { x: 60, y: 240, vy: 0 };
+  pipes = [];
+  score = 0;
+  gameOver = false;
+  lastTime = Date.now();
+  scoreEl.textContent = 'Score: 0';
+}
+
+function flap() {
+  if (!gameOver) bird.vy = FLAP;
+  else reset();
+}
+
+function spawnPipe() {
+  const topH = 50 + Math.random() * (canvas.height - PIPE_GAP - 100);
+  pipes.push({ x: canvas.width, topH, passed: false });
+}
+
+function update() {
+  // Bird physics
+  bird.vy += GRAVITY;
+  bird.y += bird.vy;
+
+  // Create pipes
+  if (Date.now() - lastTime > PIPE_INTERVAL) {
+    spawnPipe();
+    lastTime = Date.now();
+  }
+
+  // Move pipes & detect collisions
+  pipes.forEach(pipe => {
+    pipe.x -= 2;
+
+    // Score when passing pipe
+    if (!pipe.passed && pipe.x + PIPE_W < bird.x) {
+      pipe.passed = true;
+      score++;
+      scoreEl.textContent = `Score: ${score}`;
+    }
+
+    // Collision check
+    const inX = bird.x + BIRD_SIZE > pipe.x && bird.x < pipe.x + PIPE_W;
+    const hitTop = bird.y < pipe.topH;
+    const hitBottom = bird.y + BIRD_SIZE > pipe.topH + PIPE_GAP;
+    if (inX && (hitTop || hitBottom)) gameOver = true;
+  });
+
+  // Remove off-screen pipes
+  pipes = pipes.filter(p => p.x + PIPE_W > 0);
+
+  // Ground/ceiling collision
+  if (bird.y + BIRD_SIZE > canvas.height || bird.y < 0) {
+    gameOver = true;
+  }
+}
+
+function draw() {
+  // Background
+  ctx.fillStyle = '#4ec0ca';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Bird
+  ctx.fillStyle = '#ff0';
+  ctx.fillRect(bird.x, bird.y, BIRD_SIZE, BIRD_SIZE);
+
+  // Pipes
+  ctx.fillStyle = '#0a0';
+  pipes.forEach(pipe => {
+    ctx.fillRect(pipe.x, 0, PIPE_W, pipe.topH);
+    ctx.fillRect(pipe.x, pipe.topH + PIPE_GAP, PIPE_W, canvas.height - pipe.topH - PIPE_GAP);
+  });
+
+  // Game Over overlay
+  if (gameOver) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
+    ctx.font = '16px sans-serif';
+    ctx.fillText('Click or Space to restart', canvas.width / 2, canvas.height / 2 + 30);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Controls
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') flap();
+});
+canvas.addEventListener('mousedown', flap);
+
+// Start
+loop();
+  </script>
+</body>
+</html>
+
